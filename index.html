@@ -1075,7 +1075,7 @@
           <button id="menu-theme">🎨 Theme</button>
           <button id="menu-edit-profile">Edit profile</button>
           <button id="menu-notif">🔔 Notifications</button>
-          <button id="menu-admin" style="display:none;">🏢 Company profile</button>
+          <button id="menu-admin" style="display:none;">🛡️ Admin panel</button>
           <button id="menu-logout">Log out</button>
           <div id="app-version" style="padding:6px 14px 8px; font-size:11px; color:var(--text-dim); border-top:1px solid var(--border); margin-top:4px;"></div>
         </div>
@@ -1541,14 +1541,13 @@
   </div>
   <div class="modal-back" id="admin-modal">
     <div class="panel wide">
-      <div class="panel-head" id="admin-head">🏢 Company profile</div>
+      <div class="panel-head" id="admin-head">🛡️ Admin panel</div>
       <div class="tabs" id="admin-tabs">
-        <button data-tab="company">🏢 Profile</button>
         <button data-tab="dash">📊 Dashboard</button>
         <button data-tab="team">📈 Team activity</button>
         <button data-tab="onboard">📋 New joiner checklist</button>
         <button data-tab="tags">🏷 Tags &amp; welcome</button>
-        <button data-tab="users">👥 Users</button>
+        <button data-tab="users" class="active">👥 Users</button>
         <button data-tab="stock">💎 Stock</button>
         <button data-tab="holds">📌 Hold requests</button>
         <button data-tab="discounts">💲 Discounts</button>
@@ -1893,7 +1892,7 @@
 
 <script>
 // ====================== CONFIG — fill these in from your Supabase project ======================
-const APP_VERSION = "v67 · 1 Dec 2026";   // shown at the bottom of the name menu — bump with each release
+const APP_VERSION = "v68 · 2 Dec 2026";   // shown at the bottom of the name menu — bump with each release
 const SUPABASE_URL = "https://nlwirhrjsyyeseeggctx.supabase.co";       // e.g. https://xxxxx.supabase.co
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sd2lyaHJqc3l5ZXNlZWdnY3R4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MTE2ODYsImV4cCI6MjExMTA4NzY4Nn0.T2FVshqkwhlNF37v4dsq3quA778opSn0NxEOPqAlzLE";     // Project Settings → API → anon public key
 const ALLOWED_EMAIL_DOMAIN = "";  // e.g. "kgirdharlal.com" → only these emails can sign up. Leave "" to allow any (admin still approves everyone).
@@ -1921,35 +1920,15 @@ if ("serviceWorker" in navigator) {
   const chatShell = $("chat-shell");
   let companyDomains = [];
   let companyInfo = null, signupCompanyMode = false;   // { has_admin, ready, name, domains } — public, from the company_info() RPC
+  // v68: direct registration — no company profile / company email. Everyone signs up and can use the app at once.
   async function loadCompanyDomains() {
-    companyInfo = null;
-    try { const { data, error } = await sb.rpc("company_info"); if (!error && data) companyInfo = data; } catch (e) {}
-    if (companyInfo) companyDomains = (companyInfo.domains || []).map(d => String(d).toLowerCase());
-    else { try { const { data } = await sb.rpc("company_domains"); companyDomains = (data || []).map(d => String(d).toLowerCase()); } catch (e) { companyDomains = []; } }
-    if (ALLOWED_EMAIL_DOMAIN && !companyDomains.includes(ALLOWED_EMAIL_DOMAIN.toLowerCase())) companyDomains.push(ALLOWED_EMAIL_DOMAIN.toLowerCase());
-    const h = $("signup-domain-hint"), cl = $("signup-closed"); if (!h) return;
-    const closed = !!(companyInfo && companyInfo.has_admin && !companyInfo.ready);
-    const first = !!(companyInfo && !companyInfo.has_admin);
-    cl.style.display = closed || first ? "" : "none";
-    cl.innerHTML = closed ? "🏢 <b>Sign up is not open yet.</b><br>The admin must first create the company profile. Please try again later or ask your admin."
-                 : first ? "🏢 <b>Register your company first.</b><br>This becomes the company (admin) account. After that, employees sign up here with their own email and this company email." : "";
-    signupCompanyMode = first;
-    $("signup-title").textContent = first ? "Register company" : "Sign up";
-    $("signup-name-label").textContent = first ? "Company name *" : "Employee name";
-    $("signup-name").placeholder = first ? "e.g. K.GIRDHARLAL" : "e.g. Hitesh Shah";
-    $("signup-mobile-label").textContent = first ? "Company phone *" : "Mobile number";
-    $("signup-mobile").placeholder = first ? "e.g. +91 22 0000 0000" : "e.g. 98200 00000";
-    $("signup-co-fields").style.display = first ? "" : "none";
-    $("signup-photo-label").style.display = first ? "" : "none";
-    $("signup-btn").textContent = first ? "Register company" : "Create account";
-    $("signup-btn").disabled = closed;
-    $("signup-company").textContent = companyInfo && companyInfo.name ? "Join " + companyInfo.name : "";
-    $("signup-company").style.display = companyInfo && companyInfo.name ? "" : "none";
-    h.style.display = "none";
-    $("signup-coemail-wrap").style.display = first ? "none" : "";
-    $("signup-email-label").textContent = first ? "Company email * (company login)" : "Employee email * (your login)";
-    $("signup-email").placeholder = first ? "e.g. info@kgirdharlal.com" : "e.g. raj@gmail.com";
-
+    companyInfo = null; companyDomains = []; signupCompanyMode = false;
+    ["signup-closed", "signup-company", "signup-coemail-wrap", "signup-co-fields", "signup-photo-label", "signup-domain-hint"].forEach(id => { const e = $(id); if (e) e.style.display = "none"; });
+    $("signup-title").textContent = "Sign up";
+    $("signup-name-label").textContent = "Your name *"; $("signup-name").placeholder = "e.g. Hitesh Shah";
+    $("signup-mobile-label").textContent = "Mobile number *"; $("signup-mobile").placeholder = "e.g. 98200 00000";
+    $("signup-email-label").textContent = "Email *"; $("signup-email").placeholder = "e.g. raj@gmail.com";
+    $("signup-btn").textContent = "Create account"; $("signup-btn").disabled = false;
   }
   function showView(name) {
     if (name === "signup" && typeof sb !== "undefined" && sb) loadCompanyDomains();
@@ -2075,22 +2054,7 @@ if ("serviceWorker" in navigator) {
     if (!name || !mobile || !email || !password) { note("signup-note","Fill in name, mobile, email and password.","error"); return; }
     if (password !== password2) { note("signup-note","Passwords don't match.","error"); return; }
     if (password.length < 6) { note("signup-note","Password must be at least 6 characters.","error"); return; }
-    await loadCompanyDomains();
-    let pendingCompany = null;
-    if (signupCompanyMode) {
-      const dom = email.toLowerCase().split("@")[1] || "";
-      if (!/^[^@\s]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(email)) { note("signup-note","Please enter a valid company email, e.g. info@kgirdharlal.com","error"); return; }
-      if (PUBLIC_MAIL.includes(dom)) { note("signup-note","Please use the company's own email (e.g. info@kgirdharlal.com), not " + dom + " — employees will sign up with the same @domain.","error"); return; }
-      pendingCompany = { name, email: email.toLowerCase(), phone: mobile, address: $("signup-co-address").value.trim(), gst: $("signup-co-gst").value.trim().toUpperCase(), website: $("signup-co-website").value.trim() };
-    }
-    if (companyInfo && companyInfo.has_admin && !companyInfo.ready) { note("signup-note","Sign up is not open yet — the admin must first create the company profile.","error"); return; }
-    const coEmail = signupCompanyMode ? "" : $("signup-co-email").value.trim();
-    if (!signupCompanyMode && companyInfo && companyInfo.has_admin) {   // employee: must know the company's registered email (the database checks it too)
-      if (!coEmail) { note("signup-note","Enter your company's email (ask your admin).","error"); return; }
-      if (coEmail.toLowerCase() === email.toLowerCase()) { note("signup-note","Employee email must be your own email (for your login), not the company email.","error"); return; }
-      let ok = true; try { const { data, error } = await sb.rpc("signup_allowed", { p_company_email: coEmail }); if (!error) ok = data !== false; } catch (e) {}
-      if (!ok) { note("signup-note","Wrong company email. Only this company's employees can sign up — ask your admin for the company email.","error"); return; }
-    }
+    const pendingCompany = null, coEmail = "";
     note("signup-note","Creating your account…");
     signingUp = true;
     try {
@@ -2121,7 +2085,7 @@ if ("serviceWorker" in navigator) {
       if (data.session) await saveCompanyProfile(pendingCompany).catch(() => {});
     }
     if (!data.session) {
-      note("signup-note", pendingCompany ? "Company registered — check your email to confirm it, then log in." : "Account created — check your email to confirm it, then log in.","ok");
+      note("signup-note","Account created — check your email to confirm it, then log in.","ok");
       setTimeout(() => showView("login"), 2500);
     } else {
       note("signup-note","");
@@ -2217,7 +2181,7 @@ if ("serviceWorker" in navigator) {
   // ---------- admin panel: approve / disable / make admin ----------
   let adminTab = "users", adminUsers = [];
   const adminTabs = {};   // tab name → render function (other features add tabs)
-  $("menu-admin").addEventListener("click", () => { meMenu.classList.remove("open"); openAdmin("company"); });
+  $("menu-admin").addEventListener("click", () => { meMenu.classList.remove("open"); openAdmin("users"); });
   $("admin-close").addEventListener("click", () => $("admin-modal").classList.remove("open"));
   $("admin-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) openAdmin(b.dataset.tab); });
   function openAdmin(tab) {
@@ -4330,7 +4294,7 @@ if ("serviceWorker" in navigator) {
       const { count } = await sb.from("stones").select("stock_id", { count: "exact", head: true });
       if (runStoneSearch.last !== stamp) return;
       box.innerHTML = '<div class="side-empty"></div>';
-      box.firstChild.textContent = count ? count.toLocaleString() + " stones in stock. Type a Stock ID / certificate number, or use the filters." : "No stock uploaded yet." + (amAppAdmin() ? " Upload it in 🏢 Company profile → Stock." : " Ask an admin to upload it.");
+      box.firstChild.textContent = count ? count.toLocaleString() + " stones in stock. Type a Stock ID / certificate number, or use the filters." : "No stock uploaded yet." + (amAppAdmin() ? " Upload it in 🛡️ Admin panel → Stock." : " Ask an admin to upload it.");
       stoneResults = []; updateSelBar(); return;
     }
     // several stock IDs / certificate numbers at once (separated by space, comma, new line…)
@@ -4360,7 +4324,7 @@ if ("serviceWorker" in navigator) {
         const [{ count: total, error: e2 }, { data: ex }] = await Promise.all([sb.from("stones").select("stock_id", { count: "exact", head: true }), sb.from("stones").select("stock_id,cert_no").order("updated_at", { ascending: false }).limit(4)]);
         box.firstChild.textContent = "No stone with Stock ID / report no. “" + qv + "”. Uploaded stock has " + (total || 0).toLocaleString() + " stones" +
           (ex && ex.length ? " — for example Stock ID " + ex.map(x => "“" + x.stock_id + "”").join(", ") + (ex.some(x => x.cert_no) ? " / report no. " + ex.filter(x => x.cert_no).map(x => "“" + x.cert_no + "”").join(", ") : "") : "") +
-          ". If these don't look like your Stock IDs, upload the file again in 🏢 Company profile → Stock and choose the right Stock ID column." + (e2 ? " (" + e2.message + ")" : "");
+          ". If these don't look like your Stock IDs, upload the file again in 🛡️ Admin panel → Stock and choose the right Stock ID column." + (e2 ? " (" + e2.message + ")" : "");
       } else box.firstChild.textContent = "No stones match these filters.";
       updateSelBar(); return;
     }
@@ -6517,7 +6481,7 @@ if ("serviceWorker" in navigator) {
         <option value="0">Off</option><option value="15">After 15 minutes</option><option value="30">After 30 minutes</option><option value="60">After 1 hour</option>
         <option value="120">After 2 hours</option><option value="240">After 4 hours</option><option value="480">After 8 hours</option><option value="1440">After 24 hours</option></select>
       <div><button class="small-btn primary" id="set-save">Save</button></div>
-      <div class="set-help" style="margin-top:18px;">🏢 Company name, company email and who can sign up are in the <b>🏢 Profile</b> tab.</div>`;
+`;
     $("set-autologout").value = String(autoLogoutMin);
     $("set-save").addEventListener("click", async () => {
       const v = Number($("set-autologout").value);
@@ -7989,10 +7953,10 @@ if ("serviceWorker" in navigator) {
     companyProfile._domains = Array.isArray(get("company_email_domains")) ? get("company_email_domains") : [];
     companyProfile._exceptions = Array.isArray(get("company_email_exceptions")) ? get("company_email_exceptions") : [];
     companyProfile._ready = !!(companyProfile.name.trim() && /@/.test(companyProfile.email) && companyProfile._domains.length);
-    $("admin-head").textContent = "🏢 " + (companyProfile.name.trim() || "Company profile");
+    $("admin-head").textContent = "🛡️ Admin panel";
     return companyProfile;
   }
-  async function checkCompanySetup() {
+  async function checkCompanySetup() { return;   // v68: company profile no longer needed
     if (!myId || !amAppAdmin()) return;
     try { await loadCompanyProfile(); } catch (e) { return; }
     if (!companyProfile._ready) {   // registered on the sign-up page before e-mail confirmation → save it now
