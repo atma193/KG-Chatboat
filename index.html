@@ -1452,7 +1452,7 @@
   <div class="modal-back" id="ai-modal">
     <div class="panel wide"><div class="panel-head" id="ai-title">🤖 AI summary</div>
       <div class="panel-body"><div class="ai-range" id="ai-range"><button class="chip" data-h="6">Last 6 h</button><button class="chip on" data-h="24">Last 24 h</button><button class="chip" data-h="72">3 days</button><button class="chip" data-h="168">7 days</button></div><div id="ai-out"></div></div>
-      <div class="panel-foot"><span class="side-sub grow">Uses Claude AI. Only this chat's messages are read, with your own access.</span><button class="small-btn" data-close="ai-modal">Close</button></div></div>
+      <div class="panel-foot"><span class="side-sub grow">Uses AI (Google Gemini or Claude). Only this chat's messages are read, with your own access.</span><button class="small-btn" data-close="ai-modal">Close</button></div></div>
   </div>
   <div class="act-menu" id="plus-menu">
     <button id="camera-btn">📷 Camera</button>
@@ -1893,7 +1893,7 @@
 
 <script>
 // ====================== CONFIG — fill these in from your Supabase project ======================
-const APP_VERSION = "v65 · 1 Dec 2026";   // shown at the bottom of the name menu — bump with each release
+const APP_VERSION = "v67 · 1 Dec 2026";   // shown at the bottom of the name menu — bump with each release
 const SUPABASE_URL = "https://nlwirhrjsyyeseeggctx.supabase.co";       // e.g. https://xxxxx.supabase.co
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sd2lyaHJqc3l5ZXNlZWdnY3R4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MTE2ODYsImV4cCI6MjExMTA4NzY4Nn0.T2FVshqkwhlNF37v4dsq3quA778opSn0NxEOPqAlzLE";     // Project Settings → API → anon public key
 const ALLOWED_EMAIL_DOMAIN = "";  // e.g. "kgirdharlal.com" → only these emails can sign up. Leave "" to allow any (admin still approves everyone).
@@ -1901,6 +1901,7 @@ const VAPID_PUBLIC_KEY = "";      // for notifications when the app is closed �
 const MEET_BASE_URL = "https://meet.jit.si/";   // video meetings (free). Any meeting service that accepts a room name in the URL works.
 // 🗄 Own file server (MinIO on the office PC + the "file-url" Supabase function — see SETUP.md "Own file server").
 // false = files go to Supabase Storage (Free plan: 1 GB in total). true = new files go to your server.
+const AI_ENABLED = false;   // 🤖 AI summary / ✨ AI editor / 🌐 Translate — set true after deploying the "ai-summary" function (SETUP.md "🤖 AI setup")
 const FILE_SERVER = false;
 const FILE_SERVER_MAX_MB = 2048;   // biggest file when FILE_SERVER is on (keep the same as the function's FILE_MAX_MB secret)
 const MAX_FILE_MB = FILE_SERVER ? FILE_SERVER_MAX_MB : 500;  // biggest file a person can send. Bigger files are sent in pieces.
@@ -3725,7 +3726,7 @@ if ("serviceWorker" in navigator) {
     $("act-copy").style.display = m.text ? "" : "none";
     $("act-download").style.display = m.attachment_url && !local && !m.deleted ? "" : "none";
     $("act-delete").style.display = mine ? "" : "none";
-    $("act-translate").style.display = m.text && !local && !m.view_once ? "" : "none";
+    $("act-translate").style.display = AI_ENABLED && m.text && !local && !m.view_once ? "" : "none";
     if (m.view_once || isProtected(m.group_id || null)) { ["act-forward", "act-copy", "act-download", "act-save", "act-task", "act-remind", "act-translate"].forEach(id => $(id).style.display = "none"); }
     $("act-delete").textContent = local ? "🗑️ Discard" : "🗑️ Delete for everyone";
     actMenu.classList.add("open");
@@ -7846,8 +7847,8 @@ if ("serviceWorker" in navigator) {
     const err = res && (res.error || (res.data && res.data.error));
     if (err) {
       const msg = typeof err === "string" ? err : (err.message || String(err));
-      out.appendChild(E("div", "set-ok err", /not set up|ANTHROPIC|501/i.test(msg) ? "🤖 AI summary is not set up yet." : /not found|404|Failed to send|FunctionsFetchError|FunctionsHttpError|FunctionsRelayError/i.test(msg) ? "🤖 The “ai-summary” function isn't deployed yet." : "🤖 " + msg));
-      out.appendChild(E("div", "set-help", "Admin setup (one time): Supabase → Edge Functions → deploy “ai-summary” (file supabase/functions/ai-summary/index.ts), then Secrets → add ANTHROPIC_API_KEY (from console.anthropic.com). See SETUP.md “🤖 AI summary”."));
+      out.appendChild(E("div", "set-ok err", /not set up|ANTHROPIC|GEMINI|501/i.test(msg) ? "🤖 AI summary is not set up yet." : /not found|404|Failed to send|FunctionsFetchError|FunctionsHttpError|FunctionsRelayError/i.test(msg) ? "🤖 The “ai-summary” function isn't deployed yet." : "🤖 " + msg));
+      out.appendChild(E("div", "set-help", "Admin setup (one time): Supabase → Edge Functions → deploy “ai-summary” (file supabase/functions/ai-summary/index.ts), then Secrets → add GEMINI_API_KEY (free, from aistudio.google.com) or ANTHROPIC_API_KEY. See SETUP.md “🤖 AI setup”."));
       return;
     }
     const d = res.data || {};
@@ -7859,6 +7860,7 @@ if ("serviceWorker" in navigator) {
     const nt = E("button", "small-btn", "📝 Save to My notes"); nt.addEventListener("click", async () => { const src = chatTitleOf(groupById(currentGroupId)); $("ai-modal").classList.remove("open"); await openSelf(); setTimeout(() => sendSpecial({ text: "🤖 Summary · " + src + "\n" + (d.summary || "") }), 600); }); bar.appendChild(nt);
     out.appendChild(bar);
   }
+  if (!AI_ENABLED) { $("ai-btn").style.display = "none"; $("aiw-btn").style.display = "none"; }
   $("ai-btn").addEventListener("click", () => { $("ai-title").textContent = "🤖 AI summary · " + chatTitleOf(groupById(currentGroupId)); v54Modal("ai-modal"); runAiSummary(24); });
   $("ai-range").addEventListener("click", (e) => { const b = e.target.closest("button[data-h]"); if (b) runAiSummary(Number(b.dataset.h)); });
 
@@ -7933,7 +7935,7 @@ if ("serviceWorker" in navigator) {
   async function aiEdit(action, lang, text) {
     let res; try { res = await sb.functions.invoke("ai-summary", { body: { mode: "edit", action, lang, text } }); } catch (e) { res = { error: e }; }
     const err = res && (res.error || (res.data && res.data.error));
-    if (err) { const msg = typeof err === "string" ? err : (err.message || String(err)); throw new Error(/not set up|ANTHROPIC|501/i.test(msg) || /not found|404|Failed to send|Functions/i.test(msg) ? "AI isn't set up yet — the admin needs to deploy “ai-summary” and add the ANTHROPIC_API_KEY secret (see SETUP.md)." : msg); }
+    if (err) { const msg = typeof err === "string" ? err : (err.message || String(err)); throw new Error(/not set up|ANTHROPIC|GEMINI|501/i.test(msg) || /not found|404|Failed to send|Functions/i.test(msg) ? "AI isn't set up yet — the admin needs to deploy “ai-summary” and add the GEMINI_API_KEY (free) or ANTHROPIC_API_KEY secret (see SETUP.md)." : msg); }
     return (res.data && res.data.text) || "";
   }
   $("aiw-btn").addEventListener("click", (e) => {
