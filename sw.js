@@ -1,4 +1,4 @@
-const CACHE = "kg-chatboat-v68";
+const CACHE = "kg-chatboat-v71";
 const SHELL = [
   "./index.html",
   "./manifest.json",
