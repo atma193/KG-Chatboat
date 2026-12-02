@@ -163,6 +163,25 @@
   .edited-tag { font-size:11px; color:var(--text-dim); margin:2px 4px 0; }
   .act-menu { position:fixed; z-index:60; background:var(--bg-raised); color:var(--text); border:1px solid var(--border); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.22); min-width:160px; overflow:hidden; display:none; }
   .act-menu.open { display:block; }
+  .gi-panel { max-width:380px; padding:0 !important; overflow:hidden; display:flex; flex-direction:column; max-height:88vh; }
+  .gi-head { display:flex; align-items:center; gap:8px; padding:12px 12px 6px 18px; font-weight:700; font-size:16px; }
+  .gi-head #gi-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gi-head .title-btn { font-size:22px; width:34px; height:34px; }
+  .gi-label { padding:8px 18px 4px; font-size:12.5px; color:var(--text-dim); border-top:1px solid var(--border); margin-top:4px; }
+  .gi-list { overflow-y:auto; padding:0 8px 4px; flex:1 1 auto; min-height:60px; }
+  .gi-row { display:flex; align-items:center; gap:12px; padding:6px 10px; border-radius:8px; cursor:pointer; }
+  .gi-row:hover { background:rgba(127,127,127,.10); }
+  .gi-row .gi-txt { flex:1; min-width:0; }
+  .gi-row .gi-name { font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gi-row .gi-you { font-size:12px; color:var(--text-dim); }
+  .gi-row .admin-tag { margin-left:6px; }
+  .gi-sub { padding:6px 16px; }
+  .gi-sub #gi-add-list { max-height:30vh; overflow-y:auto; }
+  .gi-act { border-top:1px solid var(--border); padding:4px 8px 8px; }
+  .gi-act button { display:flex; align-items:center; gap:14px; width:100%; padding:10px 10px; border:none; background:none; color:var(--text); font:inherit; font-size:14.5px; cursor:pointer; border-radius:8px; text-align:left; }
+  .gi-act button:hover { background:rgba(127,127,127,.10); }
+  .gi-act button.danger { color:var(--danger); }
+  .gm-more { font-size:20px; line-height:1; width:32px; height:32px; flex-shrink:0; opacity:.75; }
   .act-menu button { width:100%; text-align:left; padding:10px 14px; border:none; background:none; color:var(--text); font:inherit; font-size:13.5px; cursor:pointer; display:flex; gap:10px; align-items:center; }
   .act-menu button:hover { background:rgba(127,127,127,.12); }
   .act-menu button.danger { color:var(--danger); }
@@ -1195,26 +1214,23 @@
     </div>
   </div>
   <div class="modal-back" id="ginfo-modal">
-    <div class="panel">
-      <div class="panel-head" id="gi-title">Group</div>
-      <div class="panel-body">
-        <div id="gi-rename-wrap" style="display:none;">
-          <div style="display:flex; gap:8px;"><input type="text" id="gi-rename" maxlength="60" style="margin-bottom:0;"><button class="small-btn" id="gi-rename-btn">Rename</button></div>
-        </div>
-        <div class="sec-label">Members <span id="gi-count"></span></div>
-        <div id="gi-members"></div>
-        <div id="gi-add-wrap" style="display:none;">
-          <div class="sec-label">Add people</div>
-          <input type="search" id="gi-search" placeholder="Search name or mobile…">
-          <div id="gi-add-list"></div>
-        </div>
-        <div class="panel-note" id="gi-note"></div>
+    <div class="panel gi-panel">
+      <div class="gi-head"><span id="gi-title">Group</span><button class="title-btn" id="gi-close" title="Close">&times;</button></div>
+      <div id="gi-rename-wrap" class="gi-sub" style="display:none;">
+        <div style="display:flex; gap:8px;"><input type="text" id="gi-rename" maxlength="60" style="margin-bottom:0;"><button class="small-btn primary" id="gi-rename-btn">Save</button></div>
       </div>
-      <div class="panel-foot">
-        <button class="small-btn danger" id="gi-leave" style="display:none;">Leave group</button>
-        <button class="small-btn danger" id="gi-delete" style="display:none;">Delete group</button>
-        <span style="flex:1"></span>
-        <button class="small-btn" id="gi-close">Close</button>
+      <div class="gi-label">People <span id="gi-count"></span></div>
+      <div id="gi-members" class="gi-list"></div>
+      <div id="gi-add-wrap" class="gi-sub" style="display:none;">
+        <input type="search" id="gi-search" placeholder="Search your friends…">
+        <div id="gi-add-list"></div>
+      </div>
+      <div class="panel-note" id="gi-note" style="padding:0 16px;"></div>
+      <div class="gi-act">
+        <button id="gi-add-toggle" style="display:none;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6 1.4 0 2.7.4 3.8 1.1"/><circle cx="17.5" cy="17.5" r="4"/><path d="M17.5 15.6v3.8M15.6 17.5h3.8"/></svg><span>Add people</span></button>
+        <button id="gi-rename-toggle" style="display:none;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1 1-4z"/></svg><span>Rename group</span></button>
+        <button id="gi-leave" style="display:none;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6 1.4 0 2.7.4 3.8 1.1"/><circle cx="17.5" cy="17.5" r="4"/><path d="M15.6 17.5h3.8"/></svg><span>Leave</span></button>
+        <button id="gi-delete" class="danger" style="display:none;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg><span>Delete group</span></button>
       </div>
     </div>
   </div>
@@ -1537,7 +1553,7 @@
   </div>
   <div class="act-menu" id="chat-menu">
     <button id="cm-fav">⭐ Add to favorites</button>
-    <button id="cm-rename">✏️ Edit name</button>
+    <button id="cm-rename" style="display:none;">✏️ Edit name</button>
     <button id="cm-mute">🔕 Mute</button>
     <button id="cm-read">✔️ Mark as read</button>
     <button id="cm-folder">📂 Move to folder…</button>
@@ -1951,7 +1967,7 @@
 
 <script>
 // ====================== CONFIG — fill these in from your Supabase project ======================
-const APP_VERSION = "v72 · 2 Dec 2026";   // shown at the bottom of the name menu — bump with each release
+const APP_VERSION = "v75 · 2 Dec 2026";   // shown at the bottom of the name menu — bump with each release
 const SUPABASE_URL = "https://nlwirhrjsyyeseeggctx.supabase.co";       // e.g. https://xxxxx.supabase.co
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sd2lyaHJqc3l5ZXNlZWdnY3R4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MTE2ODYsImV4cCI6MjExMTA4NzY4Nn0.T2FVshqkwhlNF37v4dsq3quA778opSn0NxEOPqAlzLE";     // Project Settings → API → anon public key
 const ALLOWED_EMAIL_DOMAIN = "";  // e.g. "kgirdharlal.com" → only these emails can sign up. Leave "" to allow any (admin still approves everyone).
@@ -2461,13 +2477,13 @@ if ("serviceWorker" in navigator) {
   const unread = {};
   const groupListEl = $("group-list");
   const groupById = (id) => groups.find(g => g.id === id);
-  const isAdmin = (g) => g && g.created_by === myId;
+  const isAdmin = (g) => !!g && (g.created_by === myId || (g.admins || []).includes(myId));   // ⭐ v74: owner + group admins
   const nameOf = (id) => { if (!id) return "KG Bot"; const p = profileCache[id]; return (p && p.name) || "Someone"; };
 
   const amAppAdmin = () => !!(myProfile && myProfile.role === "admin");
   const otherMember = (g) => (g && g.kind === "direct") ? (g.members.find(id => id !== myId) || myId) : null;
   let teamChatName = "";   // ✏️ set by an admin (app_settings team_chat_name)
-  const chatTitleOf = (g) => { const nn = typeof prefs !== "undefined" && prefs[g ? g.id : "team"] && prefs[g ? g.id : "team"].nickname; return nn || chatTitleBase(g); };
+  const chatTitleOf = (g) => chatTitleBase(g);   // v73: ✏️ Edit name removed — "only for me" names are no longer used
   const chatTitleBase = (g) => !g ? (teamChatName || "Team Chat") : g.kind === "direct" ? nameOf(otherMember(g)) : g.kind === "self" ? "📝 My notes" : g.name;
   function canPin() {
     const g = groupById(currentGroupId);
@@ -2491,11 +2507,14 @@ if ("serviceWorker" in navigator) {
     let mem = [];
     const ids = gs.filter(g => g.kind !== "announce").map(g => g.id);
     if (ids.length) {
-      const r = await sb.from("group_members").select("group_id,user_id").in("group_id", ids);
+      let r = await sb.from("group_members").select("group_id,user_id,is_admin").in("group_id", ids);
+      groupAdminCol = !(r.error && /is_admin/.test(r.error.message || ""));
+      if (!groupAdminCol) r = await sb.from("group_members").select("group_id,user_id").in("group_id", ids);   // before v74 schema
       mem = r.data || [];
     }
     // keep Announcements + chats I'm actually a member of
-    groups = gs.map(g => Object.assign({}, g, { members: mem.filter(m => m.group_id === g.id).map(m => m.user_id) }))
+    groups = gs.map(g => Object.assign({}, g, { members: mem.filter(m => m.group_id === g.id).map(m => m.user_id),
+      admins: [g.created_by].concat(mem.filter(m => m.group_id === g.id && m.is_admin).map(m => m.user_id)).filter(Boolean) }))
                .filter(g => (g.kind === "announce" && inTeam()) || g.members.includes(myId));
     await ensureProfiles(Array.from(new Set(mem.map(m => m.user_id))));
     if (currentGroupId && !groupById(currentGroupId)) {
@@ -2681,11 +2700,11 @@ if ("serviceWorker" in navigator) {
     $("cm-mute").textContent = p.muted ? "🔔 Unmute" : "🔕 Mute";
     $("cm-read").style.display = unread[key] ? "" : "none";
     $("cm-lock").textContent = isChatLocked(key) ? "🔓 Unlock chat" : "🔒 Lock chat (needs PIN)";
-    { const g2 = key === "team" ? null : groupById(key); const canP = !!g2 && g2.kind !== "self" && (amAppAdmin() || (g2.kind !== "announce" && (g2.kind !== "group" || g2.created_by === myId)));
+    { const g2 = key === "team" ? null : groupById(key); const canP = !!g2 && g2.kind !== "self" && (amAppAdmin() || (g2.kind !== "announce" && (g2.kind !== "group" || isAdmin(g2))));
       $("cm-protect").style.display = canP ? "" : "none"; $("cm-protect").textContent = g2 && g2.protected ? "🚫 Protected: ON — turn off" : "🚫 Protected chat (no forward / copy)…"; }
     $("cm-folder").textContent = p.folder ? "📂 Folder: " + p.folder + " — change…" : "📂 Move to folder…";
     { const g = key === "team" ? null : groupById(key);
-      const canDis = !!g && (amAppAdmin() || (g.kind !== "announce" && (g.kind !== "group" || g.created_by === myId)));
+      const canDis = !!g && (amAppAdmin() || (g.kind !== "announce" && (g.kind !== "group" || isAdmin(g))));
       $("cm-disappear").style.display = canDis ? "" : "none";
       $("cm-disappear").textContent = g && g.disappear_hours ? "⏳ Disappearing: " + disLabel(g.disappear_hours) + " — change…" : "⏳ Disappearing messages…"; }
     const menu = $("chat-menu"); menu.classList.add("open");
@@ -2903,27 +2922,63 @@ if ("serviceWorker" in navigator) {
     const admin = isAdmin(g);
     $("gi-title").textContent = g.name;
     $("gi-count").textContent = "(" + g.members.length + ")";
-    $("gi-rename-wrap").style.display = admin ? "" : "none";
+    $("gi-title").textContent = chatTitleOf(g);
+    $("gi-rename-wrap").style.display = admin && giRenameOpen ? "" : "none";
+    $("gi-add-toggle").style.display = admin ? "" : "none";
+    $("gi-rename-toggle").style.display = admin ? "" : "none";
+    const adm = new Set(g.admins || [g.created_by]), rk = (id) => id === g.created_by ? 0 : adm.has(id) ? 1 : 2;
     const memberPeople = g.members.map(id => profileCache[id] || { id, name: "Someone" })
-      .sort((a, b) => (a.id === g.created_by ? -1 : b.id === g.created_by ? 1 : byName(a, b)));
+      .sort((a, b) => (rk(a.id) - rk(b.id)) || byName(a, b));
     const box = $("gi-members"); box.innerHTML = "";
+    const canAdm = (admin || amAppAdmin()) && g.admins !== undefined && groupAdminCol;
     memberPeople.forEach(p => {
-      const tmp = document.createElement("div");
-      buildPicker(tmp, [p], admin && p.id !== myId ? { button: { label: "Remove", cls: "danger", onClick: (pp, b) => removeMember(g, pp, b) } } : {});
-      const nm = tmp.querySelector(".side-name");
-      if (p.id === myId) nm.textContent += " (You)";
-      if (p.id === g.created_by) { const t = document.createElement("span"); t.className = "admin-tag"; t.textContent = "ADMIN"; nm.appendChild(t); }
-      box.appendChild(tmp.firstChild);
+      const row = document.createElement("div"); row.className = "gi-row";
+      const txt = document.createElement("div"); txt.className = "gi-txt";
+      const nm = document.createElement("div"); nm.className = "gi-name"; nm.textContent = p.name || "Someone";
+      if (adm.has(p.id)) { const t = document.createElement("span"); t.className = "admin-tag"; t.textContent = "ADMIN"; nm.appendChild(t); }
+      txt.appendChild(nm);
+      if (p.id === myId) { const y = document.createElement("div"); y.className = "gi-you"; y.textContent = "You"; txt.appendChild(y); }
+      row.appendChild(personIcon(p.id)); row.appendChild(txt);
+      if (p.id !== myId) row.addEventListener("click", () => { $("ginfo-modal").classList.remove("open"); showContact(p); });
+      // ⋯ per member: Add admin / Remove admin / Remove (never for the owner or yourself)
+      if (admin && p.id !== myId && p.id !== g.created_by) {
+        const more = document.createElement("button"); more.className = "title-btn gm-more"; more.textContent = "⋯"; more.title = "Options";
+        more.addEventListener("click", (e) => { e.stopPropagation(); openMemberMenu(g, p, adm.has(p.id), canAdm, more); });
+        row.appendChild(more);
+      }
+      box.appendChild(row);
     });
-    $("gi-add-wrap").style.display = admin ? "" : "none";
+    $("gi-add-wrap").style.display = admin && giAddOpen ? "" : "none";
     if (admin) {
       const q = $("gi-search").value.trim().toLowerCase();
       const others = contacts.filter(p => !g.members.includes(p.id) && matches(p, q)).sort(byName);
       buildPicker($("gi-add-list"), others, { empty: q ? "No match." : "Everyone is already in this group.", button: { label: "Add", cls: "primary", onClick: (pp, b) => addMember(g, pp, b) } });
     }
-    $("gi-leave").style.display = admin ? "none" : "";
-    $("gi-delete").style.display = admin ? "" : "none";
+    $("gi-leave").style.display = g.created_by === myId && !groupAdminCol ? "none" : "";   // owner can leave once v74 schema is run (group passes on)
+    $("gi-delete").style.display = g.created_by === myId ? "" : "none";
   }
+  // ⋯ member menu in Group info
+  const gmMenu = document.createElement("div"); gmMenu.className = "act-menu"; gmMenu.id = "gm-menu"; gmMenu.style.zIndex = "70"; document.body.appendChild(gmMenu);
+  document.addEventListener("click", () => gmMenu.classList.remove("open"));
+  function openMemberMenu(g, p, isAdm, canAdm, anchor) {
+    gmMenu.innerHTML = "";
+    const item = (label, fn, danger) => { const b = document.createElement("button"); b.textContent = label; if (danger) b.style.color = "var(--danger)";
+      b.addEventListener("click", async (e) => { e.stopPropagation(); gmMenu.classList.remove("open"); await fn(); }); gmMenu.appendChild(b); };
+    const setAdm = async (on) => { $("gi-note").textContent = "";
+      const { error } = await sb.rpc("set_group_admin", { p_group: g.id, p_user: p.id, p_on: on });
+      if (error) { $("gi-note").textContent = "Couldn't change: " + error.message + needSchema(error); return; }
+      await loadGroups(); };
+    if (canAdm) item(isAdm ? "Remove admin" : "Add admin", () => setAdm(!isAdm));
+    item("Remove", () => removeMember(g, p, { disabled: false }), true);
+    const r = anchor.getBoundingClientRect();
+    gmMenu.classList.add("open");
+    const w = gmMenu.offsetWidth, h = gmMenu.offsetHeight;
+    gmMenu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + "px";
+    gmMenu.style.top = (r.bottom + h + 8 > window.innerHeight ? r.top - h - 4 : r.bottom + 4) + "px";
+  }
+  let groupAdminCol = true, giAddOpen = false, giRenameOpen = false;
+  $("gi-add-toggle").addEventListener("click", () => { giAddOpen = !giAddOpen; renderGroupInfo(); if (giAddOpen) $("gi-search").focus(); });
+  $("gi-rename-toggle").addEventListener("click", () => { giRenameOpen = !giRenameOpen; renderGroupInfo(); if (giRenameOpen) $("gi-rename").focus(); });   // false until the v74 schema (group_members.is_admin) is run
   async function addMember(g, p, btn) {
     btn.disabled = true; $("gi-note").textContent = "";
     const { error } = await sb.from("group_members").insert({ group_id: g.id, user_id: p.id });
@@ -2939,6 +2994,7 @@ if ("serviceWorker" in navigator) {
   }
   $("group-info-btn").addEventListener("click", async () => {
     if (!currentGroupId) { openTeamMembers(); return; }
+    giAddOpen = false; giRenameOpen = false;
     $("gi-search").value = ""; $("gi-note").textContent = "";
     const g = groupById(currentGroupId); $("gi-rename").value = g ? g.name : "";
     $("ginfo-modal").classList.add("open"); renderGroupInfo();
@@ -2950,11 +3006,14 @@ if ("serviceWorker" in navigator) {
     const g = groupById(currentGroupId), name = $("gi-rename").value.trim(); if (!g || !name) return;
     const { error } = await sb.from("chat_groups").update({ name }).eq("id", g.id);
     if (error) { $("gi-note").textContent = "Couldn't rename: " + error.message; return; }
-    await loadGroups();
+    giRenameOpen = false; await loadGroups();
   });
   $("gi-leave").addEventListener("click", async () => {
-    const g = groupById(currentGroupId); if (!g || !confirm("Leave " + g.name + "?")) return;
-    const { error } = await sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", myId);
+    const g = groupById(currentGroupId); if (!g) return;
+    const others = g.members.filter(x => x !== myId);
+    if (!confirm(g.created_by === myId ? (others.length ? "Leave " + g.name + "? The group passes to " + ((g.admins || []).filter(x => x !== myId).map(nameOf)[0] || nameOf(others[0])) + "." : "You are the last person — leaving deletes " + g.name + ".") : "Leave " + g.name + "?")) return;
+    let { error } = await sb.rpc("leave_group", { p_group: g.id });
+    if (error && needSchema(error) && g.created_by !== myId) ({ error } = await sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", myId));
     if (error) { $("gi-note").textContent = "Couldn't leave: " + error.message; return; }
     $("ginfo-modal").classList.remove("open"); await openChat(null); loadGroups();
   });
@@ -8018,7 +8077,7 @@ if ("serviceWorker" in navigator) {
 
   // ---------------- ✏️ edit chat name (v69) ----------------
   async function loadTeamName() { const { data } = await sb.from("app_settings").select("value").eq("key", "team_chat_name").maybeSingle(); teamChatName = data && typeof data.value === "string" ? data.value : ""; renderGroups(); updateChatTitle(); }
-  const canRenameAll = (key) => { if (key === "team") return amAppAdmin(); const g = groupById(key); return !!g && ((g.kind === "group" && (g.created_by === myId || amAppAdmin())) || (g.kind === "announce" && amAppAdmin())); };
+  const canRenameAll = (key) => { if (key === "team") return amAppAdmin(); const g = groupById(key); return !!g && ((g.kind === "group" && (isAdmin(g) || amAppAdmin())) || (g.kind === "announce" && amAppAdmin())); };
   $("cm-rename").addEventListener("click", () => {
     $("chat-menu").classList.remove("open");
     const key = menuKey, g = key === "team" ? null : groupById(key), all = canRenameAll(key), nick = (prefs[key] || {}).nickname || "";
