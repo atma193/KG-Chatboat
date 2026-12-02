@@ -6,8 +6,8 @@
 <title>KG Chatboat</title>
 <meta name="theme-color" content="#10162B">
 <link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icon-192.png?v=78">
-<link rel="apple-touch-icon" href="./icon-192.png?v=78">
+<link rel="icon" href="./icon-192.png?v=80">
+<link rel="apple-touch-icon" href="./icon-192.png?v=80">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -1092,7 +1092,7 @@
     <header>
       <div class="brand">
         <button class="menu-btn" id="menu-btn" title="Contacts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-        <div class="brand-mark"><img src="./icon-192.png?v=78" alt="KG"></div>
+        <div class="brand-mark"><img src="./icon-192.png?v=80" alt="KG"></div>
         <div class="brand-name">KG Chatboat</div>
       </div>
       <div class="hdr-right">
@@ -1973,7 +1973,7 @@
 
 <script>
 // ====================== CONFIG — fill these in from your Supabase project ======================
-const APP_VERSION = "v79 · 2 Dec 2026";   // shown at the bottom of the name menu — bump with each release
+const APP_VERSION = "v82 · 2 Dec 2026";   // shown at the bottom of the name menu — bump with each release
 const SUPABASE_URL = "https://nlwirhrjsyyeseeggctx.supabase.co";       // e.g. https://xxxxx.supabase.co
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sd2lyaHJqc3l5ZXNlZWdnY3R4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MTE2ODYsImV4cCI6MjExMTA4NzY4Nn0.T2FVshqkwhlNF37v4dsq3quA778opSn0NxEOPqAlzLE";     // Project Settings → API → anon public key
 const ALLOWED_EMAIL_DOMAIN = "";  // e.g. "kgirdharlal.com" → only these emails can sign up. Leave "" to allow any (admin still approves everyone).
@@ -4943,7 +4943,7 @@ if ("serviceWorker" in navigator) {
   adminTabs.backup = async () => {
     const body = $("admin-body");
     body.innerHTML = `<div class="sec-label">Backup</div>
-      <div class="side-sub" style="line-height:1.6; margin-bottom:12px;">Downloads one Excel file with sheets for <b>Messages</b>, <b>Hold requests</b>, <b>Parties</b>, <b>Tasks</b>, <b>Stock</b> and <b>Users</b>.
+      <div class="side-sub" style="line-height:1.6; margin-bottom:12px;">Downloads one Excel file to your computer with sheets for <b>Messages</b>, <b>Hold requests</b>, <b>Parties</b>, <b>Tasks</b>, <b>Stock</b>, <b>Users</b>, <b>Groups</b>, <b>Discounts</b> and <b>Events</b>.
       Messages include Team Chat, Announcements and every group you are a member of — other people's private chats are not included (they stay private, even from admins).
       The free Supabase plan has no automatic backups, so download this regularly (e.g. weekly) and keep it safe.</div>
       <button class="small-btn primary" id="bk-go">💾 Download backup (Excel)</button>`;
@@ -4977,7 +4977,15 @@ if ("serviceWorker" in navigator) {
       add("Tasks", [["Created", "Task", "Assigned to", "Due", "Done", "Done at", "Created by"]].concat(tasks.map(t => [dt(t.created_at), t.title, t.assignee ? nameOf(t.assignee) : "", t.due_date || "", t.done ? "yes" : "", dt(t.done_at), nameOf(t.created_by)])));
       const sk = Object.keys(STONE_FIELDS);
       add("Stock", [sk].concat(stock.map(r => sk.map(k => r[k] ?? ""))));
-      add("Users", [["Name", "Mobile", "Email", "Status", "Role", "Joined", "Last seen"]].concat(users.map(u => [u.name, u.mobile, u.email || "", u.status, u.role, dt(u.created_at), dt(u.last_seen_at)])));
+      add("Users", [["Name", "Mobile", "Email", "Status", "Role", "Team", "Joined", "Last seen"]].concat(users.map(u => [u.name, u.mobile, u.email || "", u.status, u.role, u.role === "admin" || u.team_member ? "yes" : "", dt(u.created_at), dt(u.last_seen_at)])));
+      // v81: more sheets (each one is skipped quietly if that part isn't set up)
+      const opt = async (t, o) => { try { return await fetchAll(t, o); } catch (e) { return null; } };
+      const [disc, evs] = [await opt("discount_requests"), await opt("events", "starts_at")];
+      add("Groups", [["Group", "Type", "Members", "Admins", "Created by"]].concat(groups.filter(g => g.kind === "group" || g.kind === "announce").map(g => [g.name, g.kind === "announce" ? "Announcements" : "Group",
+        (g.members || []).map(nameOf).join(", "), (g.admins || [g.created_by]).filter(Boolean).map(nameOf).join(", "), g.created_by ? nameOf(g.created_by) : ""])));
+      if (disc) add("Discounts", [["Requested", "Stock ID", "Party", "Asked back %", "Asked $/ct", "Note", "Status", "Requested by", "Decided by", "Decided at", "Reason"]].concat(disc.map(d => [
+        dt(d.created_at), d.stock_id || "", d.party, d.asked_back ?? "", d.asked_rate ?? "", d.note || "", d.status, nameOf(d.requested_by), d.decided_by ? nameOf(d.decided_by) : "", dt(d.decided_at), d.decision_note || ""])));
+      if (evs) add("Events", [["Starts", "Ends", "Title", "Chat", "Location", "Notes", "Created by"]].concat(evs.map(e => [dt(e.starts_at), dt(e.ends_at), e.title, chatTitleOf(groupById(e.group_id || null)) || "", e.location || "", e.notes || "", e.created_by ? nameOf(e.created_by) : ""])));
       XLSX.writeFile(wb, "KG_Chatboat_backup_" + localDay(Date.now()) + ".xlsx");
       sb.rpc("log_event", { p_action: "backup_downloaded", p_target: msgs.length + " messages", p_details: null }).then(() => {}, () => {});
       $("admin-note").textContent = "Backup downloaded: " + msgs.length.toLocaleString() + " messages, " + holdsAll.length + " holds, " + stock.length.toLocaleString() + " stones.";
@@ -6810,9 +6818,12 @@ if ("serviceWorker" in navigator) {
       const r = payload.new; if (r && r.key === "auto_logout_minutes") autoLogoutMin = Number(r.value) || 0;
     }).subscribe();
   }
-  function idleTooLong() {
+  function idleTooLong(atStart) {
     if (!autoLogoutMin) return false;
-    let last = lastActive; try { last = Math.max(last, Number(localStorage.getItem("kg-last-active")) || 0); } catch (e) {}
+    // v82 fix: when the app is opened again, only the last saved use counts (not "now", the moment the page loaded)
+    let stored = 0; try { stored = Number(localStorage.getItem("kg-last-active")) || 0; } catch (e) {}
+    if (atStart && !stored) return false;
+    let last = atStart ? stored : Math.max(lastActive, stored);
     return Date.now() - last > autoLogoutMin * 60000;
   }
   ["mousemove", "keydown", "touchstart", "click"].forEach(ev => window.addEventListener(ev, () => {
@@ -8691,7 +8702,7 @@ if ("serviceWorker" in navigator) {
     watchMyStatus();
     if (myProfile.status !== "active") { showWait(myProfile.status); return; }
     if (enteredFor === myId && chatShell.style.display === "flex") { paintMe(); return; }   // already in (e.g. token refresh)
-    if (idleTooLong()) { forceLogout("Logged out after " + autoLogoutMin + " minutes of no use. Please sign in again."); return; }
+    if (idleTooLong(enteredFor !== myId)) { forceLogout("Logged out after " + autoLogoutMin + " minutes of no use. Please sign in again."); return; }
     try { localStorage.setItem("kg-last-active", String(Date.now())); } catch (e) {}
     enteredFor = myId;
     paintMe();
