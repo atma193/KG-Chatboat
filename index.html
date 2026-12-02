@@ -1489,6 +1489,16 @@
       </div>
       <div class="panel-foot"><span class="side-sub grow">💬 Private chats are only with friends.</span><button class="small-btn" data-close="fr-modal">Close</button></div></div>
   </div>
+  <div class="modal-back" id="tm-modal">
+    <div class="panel" style="max-width:460px;"><div class="panel-head">👥 Team Chat members <span id="tm-count" class="side-sub"></span></div>
+      <div class="panel-body">
+        <input type="search" class="field" id="tm-q" placeholder="Search name…" autocomplete="off">
+        <div id="tm-list" style="margin-top:6px;"></div>
+        <div id="tm-add-wrap" style="display:none;"><div class="sec-label" style="margin-top:10px;">➕ Add to Team Chat</div><div id="tm-add"></div></div>
+        <div class="set-ok err" id="tm-msg"></div>
+      </div>
+      <div class="panel-foot"><span class="side-sub grow" id="tm-foot"></span><button class="small-btn" data-close="tm-modal">Close</button></div></div>
+  </div>
   <div class="modal-back" id="rn-modal">
     <div class="panel" style="max-width:420px;"><div class="panel-head">✏️ Edit chat name</div>
       <div class="panel-body">
@@ -1941,7 +1951,7 @@
 
 <script>
 // ====================== CONFIG — fill these in from your Supabase project ======================
-const APP_VERSION = "v71 · 2 Dec 2026";   // shown at the bottom of the name menu — bump with each release
+const APP_VERSION = "v72 · 2 Dec 2026";   // shown at the bottom of the name menu — bump with each release
 const SUPABASE_URL = "https://nlwirhrjsyyeseeggctx.supabase.co";       // e.g. https://xxxxx.supabase.co
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sd2lyaHJqc3l5ZXNlZWdnY3R4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MTE2ODYsImV4cCI6MjExMTA4NzY4Nn0.T2FVshqkwhlNF37v4dsq3quA778opSn0NxEOPqAlzLE";     // Project Settings → API → anon public key
 const ALLOWED_EMAIL_DOMAIN = "";  // e.g. "kgirdharlal.com" → only these emails can sign up. Leave "" to allow any (admin still approves everyone).
@@ -2746,7 +2756,7 @@ if ("serviceWorker" in navigator) {
     const avSlot = $("chat-title-av"); avSlot.innerHTML = "";
     let sub;
     if (!g && !inTeam()) { const ic = document.createElement("div"); ic.className = "team-icon"; ic.textContent = "👋"; avSlot.appendChild(ic); sub = "Find people and add friends to start chatting"; }
-    else if (!g) { const ic = document.createElement("div"); ic.className = "team-icon"; ic.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>'; avSlot.appendChild(ic); sub = "Everyone"; }
+    else if (!g) { const ic = document.createElement("div"); ic.className = "team-icon"; ic.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>'; avSlot.appendChild(ic); sub = teamMembers.length ? "👥 " + teamMembers.length + " members · tap Members to see" : "Everyone"; }
     else if (g.kind === "announce") { const ic = document.createElement("div"); ic.className = "team-icon"; ic.textContent = "📢"; avSlot.appendChild(ic); sub = "Company announcements · only admins post"; }
     else if (g.kind === "self") { const ic = document.createElement("div"); ic.className = "team-icon"; ic.textContent = "📝"; avSlot.appendChild(ic); sub = "Only you can see this · notes, files, links and ⏰ reminders"; }
     else if (g.kind === "direct") { const o = otherMember(g); avSlot.appendChild(personIcon(o)); sub = statusLine(o); }
@@ -2759,7 +2769,7 @@ if ("serviceWorker" in navigator) {
     $("call-btn").style.display = g && (g.kind === "direct" || g.kind === "group") ? "" : "none";
     if (typeof applyProtected === "function") applyProtected();
     $("chat-title-text").classList.toggle("clickable", !!(g && g.kind === "direct"));
-    $("group-info-btn").style.display = g && g.kind === "group" ? "" : "none";
+    $("group-info-btn").style.display = (g && g.kind === "group") || (!g && inTeam()) ? "" : "none";
     const post = canPost();
     $("composer-locked").textContent = !g ? "👥 Team Chat is only for team members." : g.kind === "direct" ? "👤 You're not friends any more — send a friend request to chat again." : "📢 Only admins can post announcements.";
     $("composer-locked").style.display = post || (!g && !inTeam()) ? "none" : "block";
@@ -2928,6 +2938,7 @@ if ("serviceWorker" in navigator) {
     await loadGroups();
   }
   $("group-info-btn").addEventListener("click", async () => {
+    if (!currentGroupId) { openTeamMembers(); return; }
     $("gi-search").value = ""; $("gi-note").textContent = "";
     const g = groupById(currentGroupId); $("gi-rename").value = g ? g.name : "";
     $("ginfo-modal").classList.add("open"); renderGroupInfo();
@@ -8218,9 +8229,55 @@ if ("serviceWorker" in navigator) {
   // admin switched me in / out of the team while the app is open
   function onTeamChange() {
     const now = inTeam(); if (teamBefore === null || teamBefore === now) return;
+    loadTeamMembers();
     toast(now ? "🏢 You were added to the team — Team Chat and Announcements are now open." : "You are no longer in the team.");
     loadContacts(); loadGroups().then(() => { loadSummaries(); if (!currentGroupId) openChat(null); });
   }
+
+
+  // ---------- v72: 👥 Team Chat member list ----------
+  let teamMembers = [], allActive = [];
+  const isTeamRow = (u) => u.role === "admin" || u.team_member === true || u.team_member === undefined;
+  async function loadTeamMembers() {
+    if (!myId) return;
+    const { data, error } = await sb.from("profiles").select("*").eq("status", "active").order("name");
+    if (error) return;
+    (data || []).forEach(p => { if (!profileCache[p.id]) profileCache[p.id] = p; });
+    allActive = data || []; teamMembers = allActive.filter(isTeamRow);
+    if (!currentGroupId) updateChatTitle();
+    if ($("tm-modal").classList.contains("open")) drawTeamMembers();
+  }
+  async function setTeam(u, on) {
+    if (!on && !confirm("Remove " + (u.name || "this person") + " from Team Chat? They lose Team Chat, Announcements and 💎 Stock. Friends and private chats stay.")) return;
+    const { error } = await sb.from("profiles").update({ team_member: on }).eq("id", u.id);
+    if (error) { $("tm-msg").textContent = "Couldn't update: " + error.message; return; }
+    toast(on ? "🏢 " + (u.name || "Member") + " added to Team Chat." : (u.name || "Member") + " removed from Team Chat.");
+    await loadTeamMembers();
+  }
+  function drawTeamMembers() {
+    const q = $("tm-q").value.trim().toLowerCase(), admin = amAppAdmin();
+    const hit = (u) => !q || (u.name || "").toLowerCase().includes(q);
+    const rank = (u) => u.id === myId ? 0 : u.role === "admin" ? 1 : statusOf(u.id) === "offline" ? 3 : 2;
+    const list = teamMembers.filter(hit).sort((a, b) => (rank(a) - rank(b)) || (a.name || "").localeCompare(b.name || ""));
+    $("tm-count").textContent = "(" + teamMembers.length + ")";
+    const box = $("tm-list"); box.innerHTML = "";
+    if (!list.length) box.innerHTML = '<div class="side-empty" style="padding:8px 0;">' + (q ? "No match." : "No members yet.") + '</div>';
+    list.forEach(u => {
+      const sub = (u.role === "admin" ? "🛡️ Admin · " : "") + (STATUS_TEXT[statusOf(u.id)] || "");
+      const btns = admin && u.role !== "admin" && u.id !== myId && u.team_member !== undefined ? [frBtn("Remove", "", () => setTeam(u, false))] : [];
+      const row = frRow(u, sub, btns); if (u.id === myId) row.querySelector(".side-name").firstChild.textContent += " (You)";
+      if (u.id !== myId) { row.style.cursor = "pointer"; row.addEventListener("click", () => { $("tm-modal").classList.remove("open"); showContact(u); }); }
+      box.appendChild(row);
+    });
+    const others = allActive.filter(u => !isTeamRow(u) && hit(u));
+    $("tm-add-wrap").style.display = admin && (others.length || q) && teamMembers.length && teamMembers[0].team_member !== undefined ? "" : "none";
+    const add = $("tm-add"); add.innerHTML = "";
+    if (admin) { if (!others.length) add.innerHTML = '<div class="side-empty" style="padding:6px 0;">' + (q ? "No match." : "Everyone is already in Team Chat.") + '</div>';
+      others.forEach(u => add.appendChild(frRow(u, "Not in Team Chat", [frBtn("➕ Add", "primary", () => setTeam(u, true))]))); }
+    $("tm-foot").textContent = admin ? "Only admins add or remove Team Chat members." : "Only admins can add members.";
+  }
+  function openTeamMembers() { $("tm-q").value = ""; $("tm-msg").textContent = ""; v54Modal("tm-modal"); drawTeamMembers(); loadTeamMembers(); }
+  $("tm-q").addEventListener("input", drawTeamMembers);
 
   // =====================================================================
   // ---------- v51: 🏢 Company profile (create it first → staff sign up only with the company email) ----------
@@ -8379,6 +8436,7 @@ if ("serviceWorker" in navigator) {
     mainEl.innerHTML = '<div class="centerpane">Loading…</div>';
     loadFriends();
     loadContacts();
+    loadTeamMembers();
     const [devOk] = await Promise.all([registerDevice(), loadGroups(), loadInitialMessages()]);
     if (!devOk || enteredFor !== myId) return;
     loadSummaries();
